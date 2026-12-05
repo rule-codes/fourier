@@ -65,6 +65,6 @@ extension Fourier.Transform {
         let bins = length / 2 + 1
         guard spectrum.count == bins else { throw .count }
         let mirrored = spectrum[1..<(length + 1) / 2].reversed().map { $0.conjugate }
-        return storage.inverse(spectrum + mirrored).map { $0.realValue }
+        return storage.inverse(spectrum + mirrored).map { $0.real.value }
     }
 }

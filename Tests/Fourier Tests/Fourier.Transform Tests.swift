@@ -155,7 +155,7 @@ extension `Fourier.Transform Tests` {
         @Test
         func `The real transform is the complex transform's first half`() throws {
             for n in [1, 2, 7, 16, 45, 97, 100] {
-                let x = signal(n).map(\.realValue)
+                let x = signal(n).map(\.real.value)
                 let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(n)))
                 let half = try transform.forward(real: x)
                 let bins = n / 2 + 1
@@ -168,7 +168,7 @@ extension `Fourier.Transform Tests` {
         @Test
         func `The real inverse of the real forward transform is the signal`() throws {
             for n in [1, 2, 7, 16, 45, 97, 100] {
-                let x = signal(n, seed: 9).map(\.realValue)
+                let x = signal(n, seed: 9).map(\.real.value)
                 let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(n)))
                 let back = try transform.inverse(real: try transform.forward(real: x))
                 let error = zip(back, x).reduce(0.0) { Swift.max($0, Swift.abs($1.0 - $1.1)) }
@@ -181,8 +181,8 @@ extension `Fourier.Transform Tests` {
             let transform = try Fourier.Transform<Double>(count: 8)
             let spectrum = try transform.forward(real: [1, 0, -2, 3, 0.5, 0, 1, -1])
             var changed = spectrum
-            changed[0] = C(spectrum[0].realValue, 9)
-            changed[4] = C(spectrum[4].realValue, -9)
+            changed[0] = C(spectrum[0].real.value, 9)
+            changed[4] = C(spectrum[4].real.value, -9)
             #expect(try transform.inverse(real: changed) == (try transform.inverse(real: spectrum)))
         }
     }
@@ -221,7 +221,7 @@ extension `Fourier.Transform Tests` {
         @Test
         func `At a bin it is the bin's power`() throws {
             for n in [16, 45, 97, 256] {
-                let x = signal(n, seed: 13).map(\.realValue)
+                let x = signal(n, seed: 13).map(\.real.value)
                 let spectrum = try Fourier.Transform<Double>(count: Cardinal(UInt(n))).forward(real: x)
                 spectrum.indices.forEach { k in
                     let power = Fourier.Goertzel(frequency: Double(k) / Double(n)).power(of: x)
@@ -233,7 +233,7 @@ extension `Fourier.Transform Tests` {
 
         @Test
         func `Between bins it is the sum that defines it`() {
-            let x = signal(50, seed: 17).map(\.realValue)
+            let x = signal(50, seed: 17).map(\.real.value)
             let frequency = 0.1234
             let sum = x.indices.reduce(C.zero) { sum, t in
                 let angle = -2 * Double.pi * frequency * Double(t)

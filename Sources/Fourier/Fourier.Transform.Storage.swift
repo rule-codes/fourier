@@ -110,7 +110,7 @@ extension Fourier.Transform.Storage {
     @inlinable
     internal func inverse(_ spectrum: [Complex.Number<Scalar>]) -> [Complex.Number<Scalar>] {
         let length = Scalar(count)
-        return forward(spectrum.map { $0.conjugate }).map { Complex.Number($0.realValue / length, -$0.imaginaryValue / length) }
+        return forward(spectrum.map { $0.conjugate }).map { Complex.Number($0.real.value / length, -$0.imaginary.value / length) }
     }
 
     /// One stage of the mixed-radix transform by decimation in time: the `count` samples of `input` from `start`,
@@ -164,7 +164,7 @@ extension Fourier.Transform.Storage {
                 let t1 = a0 - a2
                 let t2 = a1 + a3
                 let d = a1 - a3
-                let t3 = Complex.Number(d.imaginaryValue, -d.realValue)
+                let t3 = Complex.Number(d.imaginary.value, -d.real.value)
                 output[offset + k] = t0 + t2
                 output[offset + m + k] = t1 + t3
                 output[offset + 2 * m + k] = t0 - t2
