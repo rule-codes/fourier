@@ -91,7 +91,7 @@ extension `Fourier.Transform Tests` {
                 let x = (0..<n).map { t in C(Double.cos(2 * Double.pi * Double((k * t) % n) / Double(n))) }
                 let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(n)))
                 let spectrum = try transform.forward(x)
-                (0..<n).forEach { bin in
+                for bin in 0..<n {
                     let expected = bin == k || bin == n - k ? Double(n) / 2 : 0
                     #expect((spectrum[bin] - C(expected)).magnitude().value <= 1e-11 * Double(n), "length \(n) bin \(bin)")
                 }

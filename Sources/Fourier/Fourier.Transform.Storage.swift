@@ -132,7 +132,7 @@ extension Fourier.Transform.Storage {
         }
         let p = factors[factor]
         let m = length / p
-        (0..<p).forEach { j in
+        for j in 0..<p {
             radix(
                 input,
                 from: start + j * stride,
@@ -147,7 +147,7 @@ extension Fourier.Transform.Storage {
         let step = count / length
         switch p {
         case 2:
-            (0..<m).forEach { k in
+            for k in 0..<m {
                 let a = output[offset + k]
                 let b = output[offset + m + k] * roots[k * step]
                 output[offset + k] = a + b
@@ -155,7 +155,7 @@ extension Fourier.Transform.Storage {
             }
 
         case 4:
-            (0..<m).forEach { k in
+            for k in 0..<m {
                 let a0 = output[offset + k]
                 let a1 = output[offset + m + k] * roots[k * step]
                 let a2 = output[offset + 2 * m + k] * roots[2 * k * step]
@@ -173,11 +173,11 @@ extension Fourier.Transform.Storage {
 
         default:
             let turn = count / p
-            (0..<m).forEach { k in
-                (0..<p).forEach { j in
+            for k in 0..<m {
+                for j in 0..<p {
                     scratch[j] = output[offset + j * m + k] * roots[j * k * step]
                 }
-                (0..<p).forEach { q in
+                for q in 0..<p {
                     output[offset + q * m + k] = (1..<p).reduce(scratch[0]) { sum, j in
                         sum + scratch[j] * roots[((j * q) % p) * turn]
                     }
