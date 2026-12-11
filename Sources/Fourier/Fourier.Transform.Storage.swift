@@ -1,16 +1,12 @@
 extension Fourier.Transform {
-    /// The plan of one length: its radices and roots of unity, or Bluestein's chirp when a prime factor is too large
-    /// for a radix.
     @usableFromInline
     internal final class Storage: Sendable {
         @usableFromInline
         internal let count: Int
 
-        /// The radices, 4 first, then 2, then odd primes up to 13; empty for Bluestein.
         @usableFromInline
         internal let factors: [Int]
 
-        /// e^(−2πi r / count) for every r from 0 to count − 1; empty for Bluestein.
         @usableFromInline
         internal let roots: [Complex.Number<Scalar>]
 
@@ -34,7 +30,6 @@ extension Fourier.Transform {
 }
 
 extension Fourier.Transform.Storage {
-    /// The largest prime a radix handles; a length with a larger prime factor goes through Bluestein.
     @usableFromInline
     internal static var largest: Int { 13 }
 
@@ -61,8 +56,6 @@ extension Fourier.Transform.Storage {
         return rest == 1 ? result : nil
     }
 
-    /// e^(−2πi r / d), exact at every eighth of a turn and symmetric under conjugation and quarter turns: the angle
-    /// is brought into the first eighth of a turn in integers before any sine or cosine is taken.
     @usableFromInline
     internal static func root(_ r: Int, of d: Int) -> Complex.Number<Scalar> {
         let turn = ((r % d) + d) % d
@@ -113,8 +106,6 @@ extension Fourier.Transform.Storage {
         return forward(spectrum.map { $0.conjugate }).map { Complex.Number($0.real.value / length, -$0.imaginary.value / length) }
     }
 
-    /// One stage of the mixed-radix transform by decimation in time: the `count` samples of `input` from `start`,
-    /// `stride` apart, transformed into `output` from `offset`.
     @inlinable
     internal func radix(
         _ input: [Complex.Number<Scalar>],

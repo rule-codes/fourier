@@ -7,7 +7,6 @@ enum `Fourier.Transform Tests` {}
 extension `Fourier.Transform Tests` {
     typealias C = Complex.Number<Double>
 
-    /// The transform by its definition, a sum of n terms for each of n bins, with each angle reduced in integers.
     static func naive(_ x: [C]) -> [C] {
         let n = x.count
         return (0..<n).map { k in

@@ -1,13 +1,9 @@
 extension Fourier.Transform {
-    /// Bluestein's chirp: a transform of any length n as a circular convolution of length m, the least power of two
-    /// at least 2n − 1, since k t = (k² + t² − (k − t)²) / 2.
     @usableFromInline
     internal struct Bluestein: Sendable {
-        /// e^(−πi k² / n) for k from 0 to n − 1, its index k² taken modulo 2n in integers.
         @usableFromInline
         internal let chirp: [Complex.Number<Scalar>]
 
-        /// The forward transform of the conjugate chirp laid circularly over m.
         @usableFromInline
         internal let response: [Complex.Number<Scalar>]
 
