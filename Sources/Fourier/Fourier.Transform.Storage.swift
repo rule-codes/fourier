@@ -37,6 +37,7 @@ extension Fourier.Transform.Storage {
     internal static func factors(of count: Int) -> [Int]? {
         var rest = count
         var result: [Int] = []
+        result.reserveCapacity(Int.bitWidth - count.leadingZeroBitCount)
         while rest % 4 == 0 {
             result.append(4)
             rest /= 4
@@ -95,7 +96,8 @@ extension Fourier.Transform.Storage {
             return bluestein.forward(signal)
         }
         var output = signal
-        var scratch = [Complex.Number<Scalar>](repeating: .zero, count: factors.max() ?? 1)
+        let general = factors.lazy.filter { $0 != 2 && $0 != 4 }.max() ?? 0
+        var scratch = [Complex.Number<Scalar>](repeating: .zero, count: general)
         radix(signal, from: 0, stride: 1, into: &output, at: 0, count: count, factor: 0, scratch: &scratch)
         return output
     }
