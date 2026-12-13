@@ -18,7 +18,7 @@ extension Fourier.Transform {
             self.count = count
             if let factors = Self.factors(of: count) {
                 self.factors = factors
-                self.roots = (0..<count).map { Self.root($0, of: count) }
+                self.roots = Self.roots(of: count)
                 self.bluestein = nil
             } else {
                 self.factors = []
@@ -55,6 +55,25 @@ extension Fourier.Transform.Storage {
             prime += 2
         }
         return rest == 1 ? result : nil
+    }
+
+    @usableFromInline
+    internal static func roots(of count: Int) -> [Complex.Number<Scalar>] {
+        guard count % 4 == 0 else { return (0..<count).map { root($0, of: count) } }
+        let quarter = count / 4
+        var roots = [Complex.Number<Scalar>](repeating: .zero, count: count)
+        for place in 0...(quarter / 2) { roots[place] = root(place, of: count) }
+        for place in (quarter / 2 + 1)..<Swift.max(quarter, quarter / 2 + 1) {
+            let mirror = roots[quarter - place]
+            roots[place] = Complex.Number(-mirror.imaginary.value, -mirror.real.value)
+        }
+        for place in 0..<quarter {
+            let first = roots[place]
+            roots[quarter + place] = Complex.Number(first.imaginary.value, -first.real.value)
+            roots[2 * quarter + place] = Complex.Number(-first.real.value, -first.imaginary.value)
+            roots[3 * quarter + place] = Complex.Number(-first.imaginary.value, first.real.value)
+        }
+        return roots
     }
 
     @usableFromInline
