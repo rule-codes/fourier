@@ -10,7 +10,7 @@
 
         @Test func `Fourier.Transform.init(count:)`() {
             Self.record("Fourier.Transform.init(count:)", expected: 11) {
-                Benchmark.consume(try? Fourier.Transform<Double>(count: 8))
+                Benchmark.consume(Result { try Fourier.Transform<Double>(count: 8) })
             }
         }
 
@@ -32,7 +32,7 @@
             let transform = try Fourier.Transform<Double>(count: 8)
             let signal = Self.signal
             Self.record("Fourier.Transform.forward(_:)", expected: 1) {
-                Benchmark.consume(try? transform.forward(signal))
+                Benchmark.consume(Result { try transform.forward(signal) })
             }
         }
 
@@ -40,7 +40,7 @@
             let transform = try Fourier.Transform<Double>(count: 8)
             let spectrum = try transform.forward(Self.signal)
             Self.record("Fourier.Transform.inverse(_:)", expected: 3) {
-                Benchmark.consume(try? transform.inverse(spectrum))
+                Benchmark.consume(Result { try transform.inverse(spectrum) })
             }
         }
 
@@ -48,7 +48,7 @@
             let transform = try Fourier.Transform<Double>(count: 8)
             let signal: [Double] = [0, 1, 2, 3, 4, 5, 6, 7]
             Self.record("Fourier.Transform.forward(real:)", expected: 3) {
-                Benchmark.consume(try? transform.forward(real: signal))
+                Benchmark.consume(Result { try transform.forward(real: signal) })
             }
         }
 
@@ -56,7 +56,7 @@
             let transform = try Fourier.Transform<Double>(count: 8)
             let spectrum = try transform.forward(real: [0, 1, 2, 3, 4, 5, 6, 7])
             Self.record("Fourier.Transform.inverse(real:)", expected: 6) {
-                Benchmark.consume(try? transform.inverse(real: spectrum))
+                Benchmark.consume(Result { try transform.inverse(real: spectrum) })
             }
         }
 
