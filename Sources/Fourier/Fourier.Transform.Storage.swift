@@ -1,3 +1,12 @@
+internal import Synchronization
+
+private enum Plans {}
+
+extension Plans {
+    // SAFETY: a lock, because plans are made on demand from any thread and a transform of a length shares one; the lock holds only a dictionary lookup and insert.
+    static let cache = Mutex<[ObjectIdentifier: [Int: any AnyObject & Sendable]]>([:])
+}
+
 extension Fourier.Transform {
     @usableFromInline
     internal final class Storage: Sendable {
@@ -30,6 +39,18 @@ extension Fourier.Transform {
 }
 
 extension Fourier.Transform.Storage {
+    @usableFromInline
+    internal static func shared(count: Int) -> Fourier.Transform<Scalar>.Storage {
+        let key = ObjectIdentifier(Scalar.self)
+        if let found = Plans.cache.withLock({ $0[key]?[count] }) as? Fourier.Transform<Scalar>.Storage { return found }
+        let made = Fourier.Transform<Scalar>.Storage(count: count)
+        return Plans.cache.withLock { plans in
+            if let found = plans[key]?[count] as? Fourier.Transform<Scalar>.Storage { return found }
+            plans[key, default: [:]][count] = made
+            return made
+        }
+    }
+
     @usableFromInline
     internal static var largest: Int { 13 }
 

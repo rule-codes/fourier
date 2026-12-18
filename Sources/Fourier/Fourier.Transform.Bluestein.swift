@@ -21,7 +21,7 @@ extension Fourier.Transform {
                 kernel[k] = chirp[k].conjugate
                 kernel[length - k] = chirp[k].conjugate
             }
-            let inner = Fourier.Transform<Scalar>(storage: Storage(count: length))
+            let inner = Fourier.Transform<Scalar>(storage: Storage.shared(count: length))
             self.chirp = chirp
             self.response = inner.storage.forward(kernel)
             self.inner = inner

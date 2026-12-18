@@ -9,7 +9,7 @@ extension Fourier {
         public init(count: Cardinal) throws(Fourier.Error) {
             let length = Int(bitPattern: count)
             guard length > 0 else { throw .count }
-            self.storage = Storage(count: length)
+            self.storage = Storage.shared(count: length)
         }
     }
 }

@@ -1,6 +1,7 @@
-import Fourier
 import Numeric
 import Testing
+
+@testable import Fourier
 
 enum `Fourier.Transform Tests` {}
 
@@ -241,6 +242,20 @@ extension `Fourier.Transform Tests` {
             let power = Fourier.Goertzel(frequency: frequency).power(of: x)
             #expect(Swift.abs(power - sum.magnitude.squared.value) <= 1e-10 * sum.magnitude.squared.value)
             #expect(Fourier.Goertzel(frequency: frequency).power(of: [Double]()) == 0)
+        }
+    }
+}
+
+extension `Fourier.Transform Tests` {
+    @Suite
+    struct Sharing {
+        @Test
+        func `Transforms of one length share one storage`() throws {
+            let first = try Fourier.Transform<Double>(count: Cardinal(UInt(1_024)))
+            let second = try Fourier.Transform<Double>(count: Cardinal(UInt(1_024)))
+            #expect(first.storage === second.storage)
+            let other = try Fourier.Transform<Double>(count: Cardinal(UInt(1_000)))
+            #expect(first.storage !== other.storage)
         }
     }
 }
