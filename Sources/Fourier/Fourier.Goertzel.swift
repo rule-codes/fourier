@@ -30,3 +30,6 @@ extension Fourier.Goertzel {
         return first * first + second * second - coefficient * first * second
     }
 }
+
+extension Fourier.Goertzel: Swift.Equatable where Scalar: Swift.Equatable {}
+extension Fourier.Goertzel: Swift.Hashable where Scalar: Swift.Hashable {}

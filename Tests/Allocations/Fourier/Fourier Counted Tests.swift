@@ -14,13 +14,6 @@
             }
         }
 
-        @Test func `Fourier.Transform.count`() throws {
-            let transform = try Fourier.Transform<Double>(count: 8)
-            Self.record("Fourier.Transform.count", expected: 0) {
-                Benchmark.consume(transform.count)
-            }
-        }
-
         @Test func `Fourier.Transform.bins`() throws {
             let transform = try Fourier.Transform<Double>(count: 8)
             Self.record("Fourier.Transform.bins", expected: 0) {

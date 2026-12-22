@@ -16,9 +16,6 @@ extension Fourier {
 
 extension Fourier.Transform {
     @inlinable
-    public var count: Cardinal { Cardinal(UInt(storage.count)) }
-
-    @inlinable
     public var bins: Cardinal { Cardinal(UInt(storage.count / 2 + 1)) }
 }
 
