@@ -66,5 +66,71 @@
                 Benchmark.consume(goertzel.power(of: signal))
             }
         }
+
+        @Test func `Fourier.Cosine.init(count:)`() {
+            Self.record("Fourier.Cosine.init(count:)", expected: 1) {
+                Benchmark.consume(Result { try Fourier.Cosine<Double>(count: 8) })
+            }
+        }
+
+        @Test func `Fourier.Cosine.forward(_: [Scalar])`() throws {
+            let transform = try Fourier.Cosine<Double>(count: 8)
+            let line = [Double](repeating: 1, count: 8)
+            Self.record("Fourier.Cosine.forward(_: [Scalar])", expected: 1) {
+                Benchmark.consume(Result { try transform.forward(line) })
+            }
+        }
+
+        @Test func `Fourier.Cosine.forward(_: InlineArray<8, Scalar>)`() {
+            let line = InlineArray<8, Double>(repeating: 1)
+            Self.record("Fourier.Cosine.forward(_: InlineArray<8, Scalar>)", expected: 0) {
+                Benchmark.consume(Fourier.Cosine<Double>.forward(line))
+            }
+        }
+
+        @Test func `Fourier.Cosine.forward(square: [Scalar])`() throws {
+            let transform = try Fourier.Cosine<Double>(count: 8)
+            let line = [Double](repeating: 1, count: 64)
+            Self.record("Fourier.Cosine.forward(square: [Scalar])", expected: 1) {
+                Benchmark.consume(Result { try transform.forward(square: line) })
+            }
+        }
+
+        @Test func `Fourier.Cosine.forward(square: InlineArray<64, Scalar>)`() {
+            let line = InlineArray<64, Double>(repeating: 1)
+            Self.record("Fourier.Cosine.forward(square: InlineArray<64, Scalar>)", expected: 0) {
+                Benchmark.consume(Fourier.Cosine<Double>.forward(square: line))
+            }
+        }
+
+        @Test func `Fourier.Cosine.inverse(_: [Scalar])`() throws {
+            let transform = try Fourier.Cosine<Double>(count: 8)
+            let line = [Double](repeating: 1, count: 8)
+            Self.record("Fourier.Cosine.inverse(_: [Scalar])", expected: 1) {
+                Benchmark.consume(Result { try transform.inverse(line) })
+            }
+        }
+
+        @Test func `Fourier.Cosine.inverse(_: InlineArray<8, Scalar>)`() {
+            let line = InlineArray<8, Double>(repeating: 1)
+            Self.record("Fourier.Cosine.inverse(_: InlineArray<8, Scalar>)", expected: 0) {
+                Benchmark.consume(Fourier.Cosine<Double>.inverse(line))
+            }
+        }
+
+        @Test func `Fourier.Cosine.inverse(square: [Scalar])`() throws {
+            let transform = try Fourier.Cosine<Double>(count: 8)
+            let line = [Double](repeating: 1, count: 64)
+            Self.record("Fourier.Cosine.inverse(square: [Scalar])", expected: 1) {
+                Benchmark.consume(Result { try transform.inverse(square: line) })
+            }
+        }
+
+        @Test func `Fourier.Cosine.inverse(square: InlineArray<64, Scalar>)`() {
+            let line = InlineArray<64, Double>(repeating: 1)
+            Self.record("Fourier.Cosine.inverse(square: InlineArray<64, Scalar>)", expected: 0) {
+                Benchmark.consume(Fourier.Cosine<Double>.inverse(square: line))
+            }
+        }
     }
 #endif

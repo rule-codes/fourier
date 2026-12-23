@@ -28,6 +28,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Fourier
 
 - `Fourier` (enum)
+- `Fourier.Cosine` (struct)
 - `Fourier.Error` (enum)
 - `Fourier.Goertzel` (struct)
 - `Fourier.Transform` (struct)
