@@ -3,8 +3,8 @@ internal import Synchronization
 private enum Plans {}
 
 extension Plans {
-    // SAFETY: a lock, because plans are made on demand from any thread and a transform of a length shares one; the lock holds only a dictionary lookup and insert.
-    static let cache = Mutex<[ObjectIdentifier: [Int: any AnyObject & Sendable]]>([:])
+    // SAFETY: a lock, because plans are made on demand from any thread and a transform of a length shares one; the lock holds only a dictionary lookup and insert. Every object under a scalar's key is a Storage of that scalar, so the downcast needs no check.
+    static let cache = Mutex<[ObjectIdentifier: [Int: AnyObject]]>([:])
 }
 
 extension Fourier.Transform {
@@ -42,10 +42,13 @@ extension Fourier.Transform.Storage {
     @usableFromInline
     internal static func shared(count: Int) -> Fourier.Transform<Scalar>.Storage {
         let key = ObjectIdentifier(Scalar.self)
-        if let found = Plans.cache.withLock({ $0[key]?[count] }) as? Fourier.Transform<Scalar>.Storage { return found }
+        let found = Plans.cache.withLock { plans in
+            plans[key]?[count].map { unsafe unsafeDowncast($0, to: Fourier.Transform<Scalar>.Storage.self) }
+        }
+        if let found { return found }
         let made = Fourier.Transform<Scalar>.Storage(count: count)
         return Plans.cache.withLock { plans in
-            if let found = plans[key]?[count] as? Fourier.Transform<Scalar>.Storage { return found }
+            if let found = plans[key]?[count] { return unsafe unsafeDowncast(found, to: Fourier.Transform<Scalar>.Storage.self) }
             plans[key, default: [:]][count] = made
             return made
         }
