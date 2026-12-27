@@ -1,0 +1,37 @@
+[
+  {
+    "place": "Sources/Fourier/Array.swift element index",
+    "digest": "f2f2023e2a6fc8d2-72ef573f3d065698",
+    "claim": "safe",
+    "reason": "Every caller hands over a place that the lines before it keep inside. radix(_:from:into:at:stage:scratch:) only runs with arrays of `count` elements, and Storage.stages(of:) gives stages whose radix times span is the length that is left and whose step is the product of the radices before: so offset + j * span + k, start + j * step and j * k * step stay below count, and j stays below radix, which is the length of scratch. roots(of:) reads a place it has filled. Cosine.inline reads a line of 8 or a block of 64 whose count its caller has compared, and Cosine.spectrum(of:) and signal(of:) read places below `length`, which forward and inverse have compared with the count of the array.",
+    "writer": 10051
+  },
+  {
+    "place": "Sources/Fourier/Array.swift set index",
+    "digest": "387bd257fcea8a35-72ef573f3d065698",
+    "claim": "safe",
+    "reason": "Every caller hands over a place that the lines before it keep inside. radix(_:from:into:at:stage:scratch:) writes output at offset + j * span + k, below `count` by the radix and span that Storage.stages(of:) gives, and scratch at j, below radix, which is its length. Cosine.turned writes column * length + row of a block that holds(square:) has found to be length * length. Cosine.spectrum(of:) writes place 0 of a spectrum with at least one element, for Transform.init(count:) refuses a count of 0.",
+    "writer": 10051
+  },
+  {
+    "place": "Sources/Fourier/Fourier.Cosine.forward.swift eighth index",
+    "digest": "aa29adce8fd27a78-5d77c554a50bce10",
+    "claim": "safe",
+    "reason": "InlineArray.init calls the closure once for each place of its result, 0 to 63, and block has the same 64 elements by its type. A loop over the places, which the tool proves, made the block transform 4 to 9% slower (inverse: 165 ns to 180 ns, medians of five runs, in three rounds).",
+    "writer": 10051
+  },
+  {
+    "place": "Sources/Fourier/Fourier.Transform.Storage.swift plan unseen",
+    "digest": "442067e2cfc9a2a1-5ac58b4729613e0f",
+    "claim": "safe",
+    "reason": "The objects come from Plans.cache under the key ObjectIdentifier(Scalar.self), and shared(count:), the only function that writes the cache, puts only a Storage of that Scalar under it. A checked cast to this type from an object without a class stopped the compiler for embedded programs (rule-codes/toolchain-issues#133).",
+    "writer": 10051
+  },
+  {
+    "place": "Sources/Fourier/Fourier.Transform.Storage.swift root arithmetic",
+    "digest": "1295591643b298de",
+    "claim": "safe",
+    "reason": "d is never 0. Its callers are roots(of:), with the count that Transform.init(count:) has found above 0 or a power of two from Bluestein.init, Bluestein.init, with twice such a count, and Cosine.init, with four times such a count; Storage.isHeld, which that initializer asks, keeps these products in range.",
+    "writer": 10051
+  }
+]

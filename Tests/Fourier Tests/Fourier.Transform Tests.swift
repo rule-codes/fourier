@@ -27,7 +27,7 @@ extension `Fourier.Transform Tests` {
     }
 
     static func distance(_ x: [C], _ y: [C]) -> Double {
-        zip(x, y).reduce(0) { Swift.max($0, ($1.0 - $1.1).magnitude().value) }
+        x.count == y.count ? zip(x, y).reduce(0) { Swift.max($0, ($1.0 - $1.1).magnitude().value) } : .infinity
     }
 
     static func energy(_ x: [C]) -> Double {
@@ -133,6 +133,17 @@ extension `Fourier.Transform Tests` {
         }
 
         @Test
+        func `A root of a small angle keeps the precision of its sine`() {
+            for (place, count) in [(1, 1_001), (2, 1_001), (1, 100_003), (1, 4_004)] {
+                let sine = Double.sin(2 * Double.pi * Double(place) / Double(count))
+                let near = Fourier.Transform<Double>.Storage.root(place, of: count)
+                let far = Fourier.Transform<Double>.Storage.root(count - place, of: count)
+                #expect(Swift.abs(near.imaginary.value + sine) <= 1e-15 * sine, "\(place) of \(count)")
+                #expect(far == C(near.real.value, -near.imaginary.value))
+            }
+        }
+
+        @Test
         func `Eighths of a turn are exact`() throws {
             let transform = try Fourier.Transform<Double>(count: 8)
             var x = [C](repeating: .zero, count: 8)
@@ -171,6 +182,7 @@ extension `Fourier.Transform Tests` {
                 let x = signal(n, seed: 9).map(\.real.value)
                 let transform = try Fourier.Transform<Double>(count: Cardinal(UInt(n)))
                 let back = try transform.inverse(real: try transform.forward(real: x))
+                #expect(back.count == n)
                 let error = zip(back, x).reduce(0.0) { Swift.max($0, Swift.abs($1.0 - $1.1)) }
                 #expect(error <= 1e-14 * Double(n), "length \(n)")
             }
@@ -194,6 +206,12 @@ extension `Fourier.Transform Tests` {
         @Test
         func `A transform of no samples fails`() {
             #expect(throws: Fourier.Error.count) { try Fourier.Transform<Double>(count: 0) }
+        }
+
+        @Test(arguments: [Cardinal(UInt(Int.max / 128) + 1), Cardinal(UInt(1) << 62), Cardinal(UInt(Int.max)), Cardinal(UInt.max)])
+        func `A length that no memory could hold fails`(_ count: Cardinal) {
+            #expect(throws: Fourier.Error.count) { try Fourier.Transform<Double>(count: count) }
+            #expect(throws: Fourier.Error.count) { try Fourier.Cosine<Double>(count: count) }
         }
 
         @Test
