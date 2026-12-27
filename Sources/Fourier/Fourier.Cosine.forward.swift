@@ -3,32 +3,37 @@ extension Fourier.Cosine {
     public static func forward(_ signal: InlineArray<8, Scalar>) -> InlineArray<8, Scalar> {
         let eighth: Scalar = 0.125
         let scale = eighth.squareRoot()
-        let spectrum = analysis(signal)
-        return InlineArray { spectrum[$0] * scale }
+        var spectrum = analysis(signal)
+        for place in spectrum.indices { spectrum[place] *= scale }
+        return spectrum
     }
 
     @inlinable
     public static func inverse(_ spectrum: InlineArray<8, Scalar>) -> InlineArray<8, Scalar> {
         let eighth: Scalar = 0.125
         let scale = eighth.squareRoot()
-        let signal = synthesis(spectrum)
-        return InlineArray { signal[$0] * scale }
+        var signal = synthesis(spectrum)
+        for place in signal.indices { signal[place] *= scale }
+        return signal
     }
 
     @inlinable
     public static func forward(square block: InlineArray<64, Scalar>) -> InlineArray<64, Scalar> {
-        let spectrum = turned(turned(block, by: analysis), by: analysis)
-        return InlineArray { spectrum[$0] * 0.125 }
+        eighth(of: turned(turned(block, by: analysis), by: analysis))
     }
 
     @inlinable
     public static func inverse(square spectrum: InlineArray<64, Scalar>) -> InlineArray<64, Scalar> {
-        let block = turned(turned(spectrum, by: synthesis), by: synthesis)
-        return InlineArray { block[$0] * 0.125 }
+        eighth(of: turned(turned(spectrum, by: synthesis), by: synthesis))
     }
 }
 
 extension Fourier.Cosine {
+    @inlinable
+    internal static func eighth(of block: InlineArray<64, Scalar>) -> InlineArray<64, Scalar> {
+        InlineArray { block[$0] * 0.125 }
+    }
+
     @inlinable
     internal static func turned(
         _ block: InlineArray<64, Scalar>,
@@ -36,8 +41,12 @@ extension Fourier.Cosine {
     ) -> InlineArray<64, Scalar> {
         var result = block
         for row in 0..<8 {
-            let line = transform(InlineArray { block[8 * row + $0] })
-            for column in line.indices { result[8 * column + row] = line[column] }
+            let first = 8 * row
+            let line = transform([
+                block[first], block[first + 1], block[first + 2], block[first + 3],
+                block[first + 4], block[first + 5], block[first + 6], block[first + 7],
+            ])
+            for column in 0..<8 { result[8 * column + row] = line[column] }
         }
         return result
     }

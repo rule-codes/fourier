@@ -8,7 +8,7 @@ extension Fourier {
         @inlinable
         public init(count: Cardinal) throws(Fourier.Error) {
             let length = Int(bitPattern: count)
-            guard length > 0 else { throw .count }
+            guard length > 0, Storage.isHeld(length) else { throw .count }
             self.storage = Storage.shared(count: length)
         }
     }
@@ -16,7 +16,7 @@ extension Fourier {
 
 extension Fourier.Transform {
     @inlinable
-    public var bins: Cardinal { Cardinal(UInt(storage.count / 2 + 1)) }
+    public var bins: Cardinal { Cardinal(UInt(bitPattern: storage.count / 2 + 1)) }
 }
 
 extension Fourier.Transform {
@@ -44,7 +44,7 @@ extension Fourier.Transform {
         let length = storage.count
         let bins = length / 2 + 1
         guard spectrum.count == bins else { throw .count }
-        let mirrored = spectrum[1..<(length + 1) / 2].reversed().map { $0.conjugate }
+        let mirrored = spectrum.dropFirst().dropLast(length.isMultiple(of: 2) ? 1 : 0).reversed().map { $0.conjugate }
         return storage.inverse(spectrum + mirrored).map { $0.real.value }
     }
 }

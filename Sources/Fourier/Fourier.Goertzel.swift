@@ -10,7 +10,8 @@ extension Fourier {
         @inlinable
         public init(frequency: Scalar) {
             self.frequency = frequency
-            self.coefficient = 2 * Scalar.cos(2 * Scalar.pi * frequency)
+            let two: Scalar = 2
+            self.coefficient = two * Scalar.cos(two * Scalar.pi * frequency)
         }
     }
 }

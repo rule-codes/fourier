@@ -12,15 +12,22 @@ extension Fourier.Transform {
 
         @usableFromInline
         internal init(count: Int) {
+            let period = 2 &* count
             var length = 1
-            while length < 2 * count - 1 { length *= 2 }
-            let chirp = (0..<count).map { k in Storage.root((k * k) % (2 * count), of: 2 * count) }
-            var kernel = [Complex.Number<Scalar>](repeating: .zero, count: length)
-            kernel[0] = chirp[0].conjugate
-            chirp.indices.dropFirst().forEach { k in
-                kernel[k] = chirp[k].conjugate
-                kernel[length - k] = chirp[k].conjugate
+            while length < period &- 1 { length &*= 2 }
+            var chirp: [Complex.Number<Scalar>] = []
+            chirp.reserveCapacity(count)
+            var square = 0
+            for k in stride(from: 0, to: count, by: 1) {
+                chirp.append(Storage.root(square, of: period))
+                square &+= 2 &* k &+ 1
+                if square >= period { square &-= period }
             }
+            var kernel: [Complex.Number<Scalar>] = []
+            kernel.reserveCapacity(length)
+            for root in chirp { kernel.append(root.conjugate) }
+            while kernel.count < length &- count &+ 1 { kernel.append(.zero) }
+            for root in chirp.dropFirst().reversed() { kernel.append(root.conjugate) }
             let inner = Fourier.Transform<Scalar>(storage: Storage.shared(count: length))
             self.chirp = chirp
             self.response = inner.storage.forward(kernel)
@@ -32,11 +39,13 @@ extension Fourier.Transform {
 extension Fourier.Transform.Bluestein {
     @inlinable
     internal func forward(_ signal: [Complex.Number<Scalar>]) -> [Complex.Number<Scalar>] {
-        var chirped = [Complex.Number<Scalar>](repeating: .zero, count: response.count)
-        signal.indices.forEach { k in chirped[k] = signal[k] * chirp[k] }
+        var chirped: [Complex.Number<Scalar>] = []
+        chirped.reserveCapacity(response.count)
+        for (sample, root) in zip(signal, chirp) { chirped.append(sample * root) }
+        while chirped.count < response.count { chirped.append(.zero) }
         let spectrum = zip(inner.storage.forward(chirped), response).map { $0 * $1 }
         let convolution = inner.storage.inverse(spectrum)
-        return signal.indices.map { convolution[$0] * chirp[$0] }
+        return zip(convolution, chirp).map { $0 * $1 }
     }
 }
 

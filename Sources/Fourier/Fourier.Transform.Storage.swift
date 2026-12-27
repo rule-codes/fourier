@@ -14,7 +14,10 @@ extension Fourier.Transform {
         internal let count: Int
 
         @usableFromInline
-        internal let factors: [Int]
+        internal let stages: [Stage]
+
+        @usableFromInline
+        internal let general: Int
 
         @usableFromInline
         internal let roots: [Complex.Number<Scalar>]
@@ -25,12 +28,14 @@ extension Fourier.Transform {
         @usableFromInline
         internal init(count: Int) {
             self.count = count
-            if let factors = Self.factors(of: count) {
-                self.factors = factors
+            if let stages = Self.stages(of: count) {
+                self.stages = stages
+                self.general = stages.last.map { $0.radix.isMultiple(of: 2) ? 0 : $0.radix } ?? 0
                 self.roots = Self.roots(of: count)
                 self.bluestein = nil
             } else {
-                self.factors = []
+                self.stages = []
+                self.general = 0
                 self.roots = []
                 self.bluestein = Bluestein(count: count)
             }
@@ -43,38 +48,49 @@ extension Fourier.Transform.Storage {
     internal static func shared(count: Int) -> Fourier.Transform<Scalar>.Storage {
         let key = ObjectIdentifier(Scalar.self)
         let found = Plans.cache.withLock { plans in
-            plans[key]?[count].map { unsafe unsafeDowncast($0, to: Fourier.Transform<Scalar>.Storage.self) }
+            plans[key]?[count].map(plan)
         }
         if let found { return found }
         let made = Fourier.Transform<Scalar>.Storage(count: count)
         return Plans.cache.withLock { plans in
-            if let found = plans[key]?[count] { return unsafe unsafeDowncast(found, to: Fourier.Transform<Scalar>.Storage.self) }
-            plans[key, default: [:]][count] = made
-            return made
+            let kept = plans[key]?[count] ?? made
+            plans[key, default: [:]][count] = kept
+            return plan(kept)
         }
+    }
+
+    private static func plan(_ found: AnyObject) -> Fourier.Transform<Scalar>.Storage {
+        unsafe unsafeDowncast(found, to: Fourier.Transform<Scalar>.Storage.self)
     }
 
     @usableFromInline
     internal static var largest: Int { 13 }
 
     @usableFromInline
-    internal static func factors(of count: Int) -> [Int]? {
+    internal static func isHeld(_ count: Int) -> Bool { !count.multipliedReportingOverflow(by: 128).overflow }
+
+    @usableFromInline
+    internal static func stages(of count: Int) -> [Stage]? {
         var rest = count
-        var result: [Int] = []
+        var step = 1
+        var result: [Stage] = []
         result.reserveCapacity(Int.bitWidth - count.leadingZeroBitCount)
         while rest % 4 == 0 {
-            result.append(4)
             rest /= 4
+            result.append(Stage(radix: 4, span: rest, step: step))
+            step &*= 4
         }
         if rest % 2 == 0 {
-            result.append(2)
             rest /= 2
+            result.append(Stage(radix: 2, span: rest, step: step))
+            step &*= 2
         }
         var prime = 3
         while rest > 1, prime <= largest {
             while rest % prime == 0 {
-                result.append(prime)
                 rest /= prime
+                result.append(Stage(radix: prime, span: rest, step: step))
+                step &*= prime
             }
             prime += 2
         }
@@ -83,43 +99,43 @@ extension Fourier.Transform.Storage {
 
     @usableFromInline
     internal static func roots(of count: Int) -> [Complex.Number<Scalar>] {
-        guard count % 4 == 0 else { return (0..<count).map { root($0, of: count) } }
-        let quarter = count / 4
-        var roots = [Complex.Number<Scalar>](repeating: .zero, count: count)
-        for place in 0...(quarter / 2) { roots[place] = root(place, of: count) }
-        for place in (quarter / 2 + 1)..<Swift.max(quarter, quarter / 2 + 1) {
-            let mirror = roots[quarter - place]
-            roots[place] = Complex.Number(-mirror.imaginary.value, -mirror.real.value)
+        var roots: [Complex.Number<Scalar>] = []
+        roots.reserveCapacity(count)
+        guard count % 4 == 0 else {
+            for place in stride(from: 0, to: count, by: 1) { roots.append(root(place, of: count)) }
+            return roots
         }
-        for place in 0..<quarter {
-            let first = roots[place]
-            roots[quarter + place] = Complex.Number(first.imaginary.value, -first.real.value)
-            roots[2 * quarter + place] = Complex.Number(-first.real.value, -first.imaginary.value)
-            roots[3 * quarter + place] = Complex.Number(-first.imaginary.value, first.real.value)
+        let quarter = count / 4
+        for place in stride(from: 0, through: quarter / 2, by: 1) { roots.append(root(place, of: count)) }
+        while roots.count < quarter {
+            let mirror = roots.element(at: quarter &- roots.count)
+            roots.append(Complex.Number(-mirror.imaginary.value, -mirror.real.value))
+        }
+        while roots.count < count {
+            let before = roots.element(at: roots.count &- quarter)
+            roots.append(Complex.Number(before.imaginary.value, -before.real.value))
         }
         return roots
     }
 
     @usableFromInline
     internal static func root(_ r: Int, of d: Int) -> Complex.Number<Scalar> {
-        let turn = ((r % d) + d) % d
-        let quadrant = (4 * turn) / d
-        let rest = (4 * turn) % d
+        let (quadrant, rest) = (4 &* r).quotientAndRemainder(dividingBy: d)
         let cosine: Scalar
         let sine: Scalar
         if rest == 0 {
             cosine = 1
             sine = 0
-        } else if 2 * rest == d {
+        } else if 2 &* rest == d {
             let half: Scalar = 0.5
             cosine = half.squareRoot()
             sine = cosine
-        } else if 2 * rest < d {
+        } else if 2 &* rest < d {
             let angle = Scalar.pi / 2 * Scalar(rest) / Scalar(d)
             cosine = Scalar.cos(angle)
             sine = Scalar.sin(angle)
         } else {
-            let angle = Scalar.pi / 2 * Scalar(d - rest) / Scalar(d)
+            let angle = Scalar.pi / 2 * Scalar(d &- rest) / Scalar(d)
             cosine = Scalar.sin(angle)
             sine = Scalar.cos(angle)
         }
@@ -139,9 +155,8 @@ extension Fourier.Transform.Storage {
             return bluestein.forward(signal)
         }
         var output = signal
-        let general = factors.lazy.filter { $0 != 2 && $0 != 4 }.max() ?? 0
-        var scratch = [Complex.Number<Scalar>](repeating: .zero, count: general)
-        radix(signal, from: 0, stride: 1, into: &output, at: 0, count: count, factor: 0, scratch: &scratch)
+        var scratch = [Complex.Number<Scalar>](repeating: .zero, count: Swift.max(0, general))
+        radix(signal, from: 0, into: &output, at: 0, stage: 0, scratch: &scratch)
         return output
     }
 
@@ -155,68 +170,70 @@ extension Fourier.Transform.Storage {
     internal func radix(
         _ input: [Complex.Number<Scalar>],
         from start: Int,
-        stride: Int,
         into output: inout [Complex.Number<Scalar>],
         at offset: Int,
-        count length: Int,
-        factor: Int,
+        stage: UInt,
         scratch: inout [Complex.Number<Scalar>]
     ) {
-        guard length > 1 else {
-            output[offset] = input[start]
+        guard stage < UInt(stages.count) else {
+            output.set(input.element(at: start), at: offset)
             return
         }
-        let p = factors[factor]
-        let m = length / p
-        for j in 0..<p {
-            radix(
-                input,
-                from: start + j * stride,
-                stride: stride * p,
-                into: &output,
-                at: offset + j * m,
-                count: m,
-                factor: factor + 1,
-                scratch: &scratch
-            )
+        let current = stages[Int(stage)]
+        let p = current.radix
+        let m = current.span
+        let step = current.step
+        for j in stride(from: 0, to: p, by: 1) {
+            radix(input, from: start &+ j &* step, into: &output, at: offset &+ j &* m, stage: stage + 1, scratch: &scratch)
         }
-        let step = count / length
         switch p {
         case 2:
-            for k in 0..<m {
-                let a = output[offset + k]
-                let b = output[offset + m + k] * roots[k * step]
-                output[offset + k] = a + b
-                output[offset + m + k] = a - b
+            for k in stride(from: 0, to: m, by: 1) {
+                let first = offset &+ k
+                let second = first &+ m
+                let a = output.element(at: first)
+                let b = output.element(at: second) * roots.element(at: k &* step)
+                output.set(a + b, at: first)
+                output.set(a - b, at: second)
             }
 
         case 4:
-            for k in 0..<m {
-                let a0 = output[offset + k]
-                let a1 = output[offset + m + k] * roots[k * step]
-                let a2 = output[offset + 2 * m + k] * roots[2 * k * step]
-                let a3 = output[offset + 3 * m + k] * roots[3 * k * step]
+            for k in stride(from: 0, to: m, by: 1) {
+                let first = offset &+ k
+                let second = first &+ m
+                let third = second &+ m
+                let fourth = third &+ m
+                let turn = k &* step
+                let a0 = output.element(at: first)
+                let a1 = output.element(at: second) * roots.element(at: turn)
+                let a2 = output.element(at: third) * roots.element(at: 2 &* turn)
+                let a3 = output.element(at: fourth) * roots.element(at: 3 &* turn)
                 let t0 = a0 + a2
                 let t1 = a0 - a2
                 let t2 = a1 + a3
                 let d = a1 - a3
                 let t3 = Complex.Number(d.imaginary.value, -d.real.value)
-                output[offset + k] = t0 + t2
-                output[offset + m + k] = t1 + t3
-                output[offset + 2 * m + k] = t0 - t2
-                output[offset + 3 * m + k] = t1 - t3
+                output.set(t0 + t2, at: first)
+                output.set(t1 + t3, at: second)
+                output.set(t0 - t2, at: third)
+                output.set(t1 - t3, at: fourth)
             }
 
         default:
-            let turn = count / p
-            for k in 0..<m {
-                for j in 0..<p {
-                    scratch[j] = output[offset + j * m + k] * roots[j * k * step]
+            for k in stride(from: 0, to: m, by: 1) {
+                let first = offset &+ k
+                for j in stride(from: 0, to: p, by: 1) {
+                    scratch.set(output.element(at: first &+ j &* m) * roots.element(at: j &* k &* step), at: j)
                 }
-                for q in 0..<p {
-                    output[offset + q * m + k] = (1..<p).reduce(scratch[0]) { sum, j in
-                        sum + scratch[j] * roots[((j * q) % p) * turn]
+                for q in stride(from: 0, to: p, by: 1) {
+                    var sum = scratch.element(at: 0)
+                    var place = 0
+                    for j in stride(from: 1, to: p, by: 1) {
+                        place &+= q
+                        if place >= p { place &-= p }
+                        sum += scratch.element(at: j) * roots.element(at: place &* current.turn)
                     }
+                    output.set(sum, at: first &+ q &* m)
                 }
             }
         }
