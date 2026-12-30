@@ -14,13 +14,6 @@
     "writer": 10051
   },
   {
-    "place": "Sources/Fourier/Fourier.Cosine.forward.swift eighth index",
-    "digest": "aa29adce8fd27a78-5d77c554a50bce10",
-    "claim": "safe",
-    "reason": "InlineArray.init calls the closure once for each place of its result, 0 to 63, and block has the same 64 elements by its type. A loop over the places, which the tool proves, made the block transform 4 to 9% slower (inverse: 165 ns to 180 ns, medians of five runs, in three rounds).",
-    "writer": 10051
-  },
-  {
     "place": "Sources/Fourier/Fourier.Transform.Storage.swift plan unseen",
     "digest": "442067e2cfc9a2a1-5ac58b4729613e0f",
     "claim": "safe",
