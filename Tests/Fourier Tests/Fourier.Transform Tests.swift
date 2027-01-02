@@ -208,7 +208,7 @@ extension `Fourier.Transform Tests` {
             #expect(throws: Fourier.Error.count) { try Fourier.Transform<Double>(count: 0) }
         }
 
-        @Test(arguments: [Cardinal(UInt(Int.max / 128) + 1), Cardinal(UInt(1) << 62), Cardinal(UInt(Int.max)), Cardinal(UInt.max)])
+        @Test(arguments: [Cardinal(UInt(Int.max / 128) + 1), Cardinal(UInt(1) << 62), Cardinal(UInt(Int.max)), Cardinal.max])
         func `A length that no memory could hold fails`(_ count: Cardinal) {
             #expect(throws: Fourier.Error.count) { try Fourier.Transform<Double>(count: count) }
             #expect(throws: Fourier.Error.count) { try Fourier.Cosine<Double>(count: count) }
@@ -269,10 +269,10 @@ extension `Fourier.Transform Tests` {
     struct Sharing {
         @Test
         func `Transforms of one length share one storage`() throws {
-            let first = try Fourier.Transform<Double>(count: Cardinal(UInt(1_024)))
-            let second = try Fourier.Transform<Double>(count: Cardinal(UInt(1_024)))
+            let first = try Fourier.Transform<Double>(count: Cardinal(1_024))
+            let second = try Fourier.Transform<Double>(count: Cardinal(1_024))
             #expect(first.storage === second.storage)
-            let other = try Fourier.Transform<Double>(count: Cardinal(UInt(1_000)))
+            let other = try Fourier.Transform<Double>(count: Cardinal(1_000))
             #expect(first.storage !== other.storage)
         }
     }
